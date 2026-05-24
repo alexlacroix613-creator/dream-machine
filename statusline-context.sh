@@ -11,6 +11,10 @@
 # Reads session JSON from stdin. Never crashes; never prints a fake number.
 # (No `set -e`: grep -c returns non-zero on zero matches, which is expected.)
 
+# macOS ships bash 3.2 under a non-UTF-8 locale, which mangles multibyte text
+# (box-drawing, block bars) in string ops. Force a UTF-8 ctype so glyphs render.
+export LC_ALL="${LC_ALL:-en_US.UTF-8}"
+
 input=$(cat)
 MODEL=$(printf '%s' "$input" | jq -r '.model.display_name // "?"')
 DIR=$(printf '%s' "$input" | jq -r '.workspace.current_dir // .cwd // "."')
@@ -47,20 +51,31 @@ parse_status() {  # sets TITLE DONE PROG OPEN TOTAL CURRENT
   [ -z "$CURRENT" ] && CURRENT=$(grep -m1 -E '^[[:space:]]*-[[:space:]]\[[[:space:]]\]' "$f" | sed -E 's/^[[:space:]]*-[[:space:]]\[[[:space:]]\][[:space:]]*//')
 }
 
-render_focused() {
-  local f="$1" shown=0 cap=5 item
+_bar() {  # $1=pct $2=width -> block progress bar; raw bytes = locale-proof on bash 3.2
+  local pct="$1" w="$2" f i out=""
+  local FULL EMPTY; FULL=$(printf '\xe2\x96\x88'); EMPTY=$(printf '\xe2\x96\x91')
+  f=$(( pct * w / 100 )); (( f > w )) && f=$w; (( f < 0 )) && f=0
+  for ((i=0; i<w; i++)); do [ "$i" -lt "$f" ] && out="$out$FULL" || out="$out$EMPTY"; done
+  printf '%s' "$out"
+}
+
+render_focused() {  # cool ASCII project panel: accent gutter + progress bar + focus line
+  local f="$1"
   parse_status "$f"
-  printf '%s📋 %s%s  %s✓%s/%s%s\n' "$B" "$TITLE" "$X" "$DIM" "$DONE" "$TOTAL" "$X"
-  while IFS= read -r line; do
-    item=$(printf '%s' "$line" | sed -E 's/^[[:space:]]*-[[:space:]]\[[~>]\][[:space:]]*//')
-    printf '  %s▸ %s%s\n' "$Y" "$item" "$X"; shown=$((shown+1))
-  done < <(grep -E '^[[:space:]]*-[[:space:]]\[[~>]\]' "$f")
-  while IFS= read -r line; do
-    [ "$shown" -ge "$cap" ] && break
-    item=$(printf '%s' "$line" | sed -E 's/^[[:space:]]*-[[:space:]]\[[[:space:]]\][[:space:]]*//')
-    printf '  %s▢ %s%s\n' "$DIM" "$item" "$X"; shown=$((shown+1))
-  done < <(grep -E '^[[:space:]]*-[[:space:]]\[[[:space:]]\]' "$f")
-  local rem=$(( OPEN + PROG - shown )); [ "$rem" -gt 0 ] && printf '  %s…+%s more open%s\n' "$DIM" "$rem" "$X"
+  local pct=0; [ "$TOTAL" -gt 0 ] && pct=$(( DONE * 100 / TOTAL ))
+  local AC="$G"; [ "$pct" -lt 40 ] && AC="$R"        # accent: green on track, red when behind
+  local bar title cur; bar=$(_bar "$pct" 18); title="${TITLE:0:42}"; cur="${CURRENT:0:54}"
+  printf '%s▌%s %s%s%s\n' "$AC" "$X" "$B" "$title" "$X"
+  printf '%s▌%s %s%s%s %s%d%%%s   %s✓%d%s %s▸%d%s %s○%d%s\n' \
+    "$AC" "$X" "$AC" "$bar" "$X" "$B" "$pct" "$X" \
+    "$G" "$DONE" "$X" "$B" "$PROG" "$X" "$DIM" "$OPEN" "$X"
+  if [ "$PROG" -gt 0 ] && [ -n "$cur" ]; then
+    printf '%s▌%s %s▸%s %s%s%s\n' "$AC" "$X" "$AC" "$X" "$B" "$cur" "$X"
+  elif [ "$OPEN" -gt 0 ] && [ -n "$cur" ]; then
+    printf '%s▌%s %snext▸%s %s\n' "$AC" "$X" "$DIM" "$X" "$cur"
+  elif [ "$TOTAL" -gt 0 ]; then
+    printf '%s▌%s %s✓ all shipped%s\n' "$AC" "$X" "$G" "$X"
+  fi
 }
 
 # ---------- locate + render ----------
