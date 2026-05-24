@@ -1,0 +1,10 @@
+{
+  "memory_dirs": ["~/.claude/projects/*/memory"],
+  "claude_md_paths": ["~/.claude/CLAUDE.md"],
+  "memory_max_bytes": 24000,
+  "report_dir": "~/.dream-machine/reports",
+  "backup_dir": "~/.dream-machine/backups",
+  "audit_log": "~/.dream-machine/audit.jsonl",
+  "change_cap": 25,
+  "scrub_banned_tokens": ["REPLACE_WITH_YOUR_USERNAME", "your-company-name"]
+}

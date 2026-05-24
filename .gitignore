@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+# user-local runtime artifacts — never committed
+/local/
+*.dream-report.md
+*.audit.jsonl
+*.dream-backup/
+.dream-machine.json
+# internal planning docs — never published (may name the maintainer / strategy)
+docs/superpowers/plans/
