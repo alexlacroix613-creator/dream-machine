@@ -64,7 +64,8 @@ def test_space_truncated_path_not_flagged(tmp_path, fake_home):
     # The real dir has a space; the regex truncates the ref at the space.
     (tmp_path / "My Project").mkdir()
     doc = tmp_path / "CLAUDE.md"
-    doc.write_text("see ~/My Project/notes.md for details")   # extract_paths yields '~/My'
+    # _HOME regex stops at the space, so '~/My Project/notes.md' is captured as '~/My'
+    doc.write_text("see ~/My Project/notes.md for details")
     cfg = {"claude_md_paths": [str(doc)], "memory_dirs": []}
     findings = BrokenPathsDetector().scan(cfg)
     # '~/My' must NOT be flagged, because '~/My Project' exists (space-truncation artifact)
@@ -77,3 +78,16 @@ def test_genuinely_missing_path_still_flagged(tmp_path, fake_home):
     cfg = {"claude_md_paths": [str(doc)], "memory_dirs": []}
     findings = BrokenPathsDetector().scan(cfg)
     assert any("gone.md" in f.target for f in findings)   # true positive unaffected
+
+
+def test_coincidental_sibling_causes_false_negative(tmp_path, fake_home):
+    """Known, accepted limitation: a genuinely-missing '~/foo' is suppressed when the
+    parent dir happens to contain 'foo <anything>'. For a warn-level detector this is the
+    accepted cost of killing the space-truncation false positives — a rare missed warning
+    beats a constant false-alarm storm that erodes trust in the tool."""
+    (tmp_path / "foo bar").mkdir()      # coincidental sibling, not what the ref meant
+    doc = tmp_path / "CLAUDE.md"
+    doc.write_text("use ~/foo for analysis")
+    cfg = {"claude_md_paths": [str(doc)], "memory_dirs": []}
+    findings = BrokenPathsDetector().scan(cfg)
+    assert not any(f.target.endswith("/foo") for f in findings)
