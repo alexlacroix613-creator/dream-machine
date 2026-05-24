@@ -1,1 +1,6 @@
-"""Detector registry. Populated in Task 9."""
+"""Detector registry."""
+from .memory_health import MemoryHealthDetector
+
+DETECTORS = [
+    MemoryHealthDetector(),
+]
