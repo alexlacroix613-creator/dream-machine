@@ -22,18 +22,20 @@ Python 3.11 or newer.
 ```bash
 git clone <your-fork-url> dream-machine
 cd dream-machine
-pip install -e .                                               # gives you the `dream` command
-cp examples/dream-machine.example.json ~/.dream-machine.json   # then edit paths/tokens
+./install.sh            # pip-installs `dream`, writes a default config, copies the cockpit
 dream run
 ```
+
+Prefer to do it by hand? `pip install -e .` then `dream init` (writes `~/.dream-machine.json`
+from defaults), edit the paths/tokens, and `dream run`. Remove everything with `./install.sh --uninstall`.
 
 No pip? You can run it straight from the clone with `./bin/dream run` (it auto-selects a
 Python >= 3.11 on your PATH).
 
 ## Configuration
 
-All machine-specific paths live in `~/.dream-machine.json` (never committed). See
-`examples/dream-machine.example.json`.
+All machine-specific paths live in `~/.dream-machine.json` (never committed). Run `dream init`
+to create it from defaults, or copy `examples/dream-machine.example.json`.
 
 ## Privacy / publishing
 
