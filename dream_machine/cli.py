@@ -1,5 +1,6 @@
-"""dream-machine command-line interface: `dream run` and `dream scrub`."""
+"""dream-machine command-line interface: `dream run`, `dream scrub`, and `dream init`."""
 import sys
+from pathlib import Path
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -15,7 +16,17 @@ def main(argv: list[str] | None = None) -> int:
         from .scrub import main as scrub_main
         path = argv[2] if len(argv) > 2 else "."
         return scrub_main(["scrub", path])
-    print("usage: dream [run|scrub]", file=sys.stderr)
+    if cmd == "init":
+        import json
+        from .config import CONFIG_FILENAME, DEFAULTS
+        dest = Path.home() / CONFIG_FILENAME
+        if dest.exists():
+            print(f"config already exists: {dest} (left untouched)")
+            return 0
+        dest.write_text(json.dumps(DEFAULTS, indent=2) + "\n")
+        print(f"wrote default config: {dest}")
+        return 0
+    print("usage: dream [run|scrub|init]", file=sys.stderr)
     return 2
 
 

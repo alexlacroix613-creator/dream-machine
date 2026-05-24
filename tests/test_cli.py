@@ -20,3 +20,20 @@ def test_run_dispatches_and_prints_summary(monkeypatch, capsys):
     assert cli.main(["dream", "run"]) == 0
     assert called.get("ran") is True
     assert "0 finding(s)" in capsys.readouterr().out
+
+
+def test_init_writes_config_when_absent(tmp_path, fake_home):
+    import json
+    from dream_machine.config import CONFIG_FILENAME
+    assert cli.main(["dream", "init"]) == 0
+    cfg_file = tmp_path / CONFIG_FILENAME  # fake_home sets HOME=tmp_path
+    assert cfg_file.exists()
+    assert "memory_dirs" in json.loads(cfg_file.read_text())
+
+
+def test_init_does_not_overwrite_existing(tmp_path, fake_home):
+    from dream_machine.config import CONFIG_FILENAME
+    cfg_file = tmp_path / CONFIG_FILENAME
+    cfg_file.write_text('{"custom": true}')
+    assert cli.main(["dream", "init"]) == 0
+    assert "custom" in cfg_file.read_text()  # left untouched
