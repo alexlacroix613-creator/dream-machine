@@ -6,7 +6,7 @@
 #
 # Usage:
 #   relay.sh [--dry-run] [PROJECT_DIR] [BRIEFING_FILE]
-#     PROJECT_DIR    default: ~/dream-machine
+#     PROJECT_DIR    default: the directory this script lives in
 #     BRIEFING_FILE  default: auto-generated from PROJECT_DIR/STATUS.md
 #
 # Best briefing = the assistant writes one from live conversation, then calls this.
