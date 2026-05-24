@@ -11,3 +11,5 @@ __pycache__/
 .dream-machine.json
 # internal planning docs — never published (may name the maintainer / strategy)
 docs/superpowers/plans/
+# session relay/handoff scratch — never published
+RELAY-BRIEFING.md
