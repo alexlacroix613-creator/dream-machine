@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # dream-machine CLI. Usage:
 #   dream run     -> run detectors, write report, print summary
-#   dream scrub   -> not yet implemented (arrives in a later slice)
+#   dream scrub   -> leak-check the repo (exit 1 on any hit)
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$HERE"
@@ -10,7 +10,8 @@ case "${1:-run}" in
     python3 -c "from dream_machine.runner import run; r=run(); print(f\"{len(r['findings'])} finding(s) -> {r['report_path']}\")"
     ;;
   scrub)
-    echo "scrub: not yet implemented (Phase 1 slice)" >&2; exit 2 ;;
+    python3 -m dream_machine.scrub "${2:-$HERE}"
+    ;;
   *)
     echo "usage: dream [run|scrub]" >&2; exit 2 ;;
 esac
