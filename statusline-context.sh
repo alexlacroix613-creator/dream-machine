@@ -59,23 +59,34 @@ _bar() {  # $1=pct $2=width -> block progress bar; raw bytes = locale-proof on b
   printf '%s' "$out"
 }
 
-render_focused() {  # cool ASCII project panel: accent gutter + progress bar + focus line
+render_focused() {  # cool ASCII project panel: gutter + progress bar + the actual checklist
   local f="$1"
   parse_status "$f"
   local pct=0; [ "$TOTAL" -gt 0 ] && pct=$(( DONE * 100 / TOTAL ))
-  local AC="$G"; [ "$pct" -lt 40 ] && AC="$R"        # accent: green on track, red when behind
-  local bar title cur; bar=$(_bar "$pct" 18); title="${TITLE:0:42}"; cur="${CURRENT:0:54}"
+  local AC="$G"   # single calm accent; progress is shown by the bar fill, not alarm colors
+  local bar title; bar=$(_bar "$pct" 18); title="${TITLE:0:46}"
   printf '%s▌%s %s%s%s\n' "$AC" "$X" "$B" "$title" "$X"
   printf '%s▌%s %s%s%s %s%d%%%s   %s✓%d%s %s▸%d%s %s○%d%s\n' \
     "$AC" "$X" "$AC" "$bar" "$X" "$B" "$pct" "$X" \
     "$G" "$DONE" "$X" "$B" "$PROG" "$X" "$DIM" "$OPEN" "$X"
-  if [ "$PROG" -gt 0 ] && [ -n "$cur" ]; then
-    printf '%s▌%s %s▸%s %s%s%s\n' "$AC" "$X" "$AC" "$X" "$B" "$cur" "$X"
-  elif [ "$OPEN" -gt 0 ] && [ -n "$cur" ]; then
-    printf '%s▌%s %snext▸%s %s\n' "$AC" "$X" "$DIM" "$X" "$cur"
-  elif [ "$TOTAL" -gt 0 ]; then
-    printf '%s▌%s %s✓ all shipped%s\n' "$AC" "$X" "$G" "$X"
+  # nothing left to do -> collapse to one line
+  if [ "$(( PROG + OPEN ))" -eq 0 ]; then
+    [ "$TOTAL" -gt 0 ] && printf '%s▌%s %s✓ all shipped%s\n' "$AC" "$X" "$G" "$X"
+    return
   fi
+  # the checklist itself — what's left, DOING (▸ bold) then TODO (○ dim), file order, capped
+  local cap=6 shown=0 item line
+  while IFS= read -r line; do
+    [ "$shown" -ge "$cap" ] && break
+    item=$(printf '%s' "$line" | sed -E 's/^[[:space:]]*-[[:space:]]\[[~>]\][[:space:]]*//'); item="${item:0:54}"
+    printf '%s▌%s %s▸ %s%s%s\n' "$AC" "$X" "$AC" "$B" "$item" "$X"; shown=$((shown+1))
+  done < <(grep -E '^[[:space:]]*-[[:space:]]\[[~>]\]' "$f")
+  while IFS= read -r line; do
+    [ "$shown" -ge "$cap" ] && break
+    item=$(printf '%s' "$line" | sed -E 's/^[[:space:]]*-[[:space:]]\[[[:space:]]\][[:space:]]*//'); item="${item:0:54}"
+    printf '%s▌%s %s○ %s%s\n' "$AC" "$X" "$DIM" "$item" "$X"; shown=$((shown+1))
+  done < <(grep -E '^[[:space:]]*-[[:space:]]\[[[:space:]]\]' "$f")
+  local rem=$(( PROG + OPEN - shown )); [ "$rem" -gt 0 ] && printf '%s▌%s %s…+%d more%s\n' "$AC" "$X" "$DIM" "$rem" "$X"
 }
 
 # ---------- locate + render ----------
