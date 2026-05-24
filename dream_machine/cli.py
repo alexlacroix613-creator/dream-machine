@@ -6,6 +6,7 @@ def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv if argv is None else argv)
     cmd = argv[1] if len(argv) > 1 else "run"
     if cmd == "run":
+        # deferred import — keeps `import cli` cheap and lets tests monkeypatch runner.run
         from .runner import run
         result = run()
         print(f"{len(result['findings'])} finding(s) -> {result['report_path']}")

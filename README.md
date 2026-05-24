@@ -44,8 +44,9 @@ dream scrub .
 ```
 
 It fails (exit 1) if it finds emails, `/Users/<name>` paths, secret-like strings, or any
-token you listed in `scrub_banned_tokens`. It scans only git-tracked files (your publish
-surface). No personal or business data should ever reach the repo.
+token you listed in `scrub_banned_tokens`. Inside a git repo it scans only tracked files
+(your publish surface); elsewhere it falls back to a full directory walk. No personal or
+business data should ever reach the repo.
 
 ## License
 
