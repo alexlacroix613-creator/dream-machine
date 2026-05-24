@@ -10,6 +10,7 @@ DEFAULTS = {
     "audit_log": "~/.dream-machine/audit.jsonl",
     "change_cap": 25,
     "scrub_banned_tokens": [],
+    "allowed_fixes": [],
 }
 
 CONFIG_FILENAME = ".dream-machine.json"

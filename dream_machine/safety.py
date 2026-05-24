@@ -46,3 +46,16 @@ class ChangeCap:
         self.count += 1
         if self.count > self.limit:
             raise ChangeCapExceeded(f"change cap {self.limit} exceeded")
+
+
+class AllowList:
+    """Names of fix types sanctioned to mutate files. Empty by default — fixes are opt-in.
+
+    A fixer whose name is not on the list can only be proposed (dry-run), never applied.
+    """
+
+    def __init__(self, allowed=None):
+        self._allowed = set(allowed or [])
+
+    def allows(self, name: str) -> bool:
+        return name in self._allowed

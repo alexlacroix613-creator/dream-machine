@@ -6,5 +6,6 @@
   "backup_dir": "~/.dream-machine/backups",
   "audit_log": "~/.dream-machine/audit.jsonl",
   "change_cap": 25,
-  "scrub_banned_tokens": ["REPLACE_WITH_YOUR_USERNAME", "your-company-name"]
+  "scrub_banned_tokens": ["REPLACE_WITH_YOUR_USERNAME", "your-company-name"],
+  "allowed_fixes": []
 }
