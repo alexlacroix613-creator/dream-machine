@@ -59,6 +59,18 @@ _bar() {  # $1=pct $2=width -> block progress bar; raw bytes = locale-proof on b
   printf '%s' "$out"
 }
 
+_model_for() {  # the model a task's nature warrants (surfaces the right-model-for-this-work call)
+  case "$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')" in
+    *review*|*audit*|*design*|*architect*|*plan*|*debug*|*security*|*strateg*|*decide*|*refactor*|*investigat*|*migrat*) printf 'opus' ;;
+    *typo*|*rename*|*format*|*lint*|*bump*|*scaffold*|*boilerplate*|*cleanup*|*comment*|*docs*|*copy*) printf 'haiku' ;;
+    *) printf 'sonnet' ;;
+  esac
+}
+
+_model_color() {  # color per model tier (light/dark-safe): opus pops, sonnet bold, haiku fades
+  case "$1" in opus) printf '%s' "$G" ;; sonnet) printf '%s' "$B" ;; *) printf '%s' "$DIM" ;; esac
+}
+
 render_focused() {  # cool ASCII project panel: gutter + progress bar + the actual checklist
   local f="$1"
   parse_status "$f"
@@ -75,22 +87,24 @@ render_focused() {  # cool ASCII project panel: gutter + progress bar + the actu
     return
   fi
   # the checklist itself — what's left, DOING (▸ bold) then TODO (○ dim), file order, capped
-  local cap=6 shown=0 item line
+  local cap=6 shown=0 item line m mc
   while IFS= read -r line; do
     [ "$shown" -ge "$cap" ] && break
-    item=$(printf '%s' "$line" | sed -E 's/^[[:space:]]*-[[:space:]]\[[~>]\][[:space:]]*//'); item="${item:0:54}"
-    printf '%s▌%s %s▸ %s%s%s\n' "$AC" "$X" "$AC" "$B" "$item" "$X"; shown=$((shown+1))
+    item=$(printf '%s' "$line" | sed -E 's/^[[:space:]]*-[[:space:]]\[[~>]\][[:space:]]*//'); item="${item:0:48}"
+    m=$(_model_for "$item"); mc=$(_model_color "$m")
+    printf '%s▌%s %s▸ %s%s%s %s·%s%s%s\n' "$AC" "$X" "$AC" "$B" "$item" "$X" "$DIM" "$mc" "$m" "$X"; shown=$((shown+1))
   done < <(grep -E '^[[:space:]]*-[[:space:]]\[[~>]\]' "$f")
   while IFS= read -r line; do
     [ "$shown" -ge "$cap" ] && break
-    item=$(printf '%s' "$line" | sed -E 's/^[[:space:]]*-[[:space:]]\[[[:space:]]\][[:space:]]*//'); item="${item:0:54}"
-    printf '%s▌%s %s○ %s%s\n' "$AC" "$X" "$DIM" "$item" "$X"; shown=$((shown+1))
+    item=$(printf '%s' "$line" | sed -E 's/^[[:space:]]*-[[:space:]]\[[[:space:]]\][[:space:]]*//'); item="${item:0:48}"
+    m=$(_model_for "$item"); mc=$(_model_color "$m")
+    printf '%s▌%s %s○ %s%s %s·%s%s%s\n' "$AC" "$X" "$DIM" "$item" "$X" "$DIM" "$mc" "$m" "$X"; shown=$((shown+1))
   done < <(grep -E '^[[:space:]]*-[[:space:]]\[[[:space:]]\]' "$f")
   local rem=$(( PROG + OPEN - shown )); [ "$rem" -gt 0 ] && printf '%s▌%s %s…+%d more%s\n' "$AC" "$X" "$DIM" "$rem" "$X"
 }
 
 render_todos() {  # cool ASCII panel from this window's LIVE session todos (real-time, like the gauge)
-  local todos="$1" counts dn prog pend total pct AC bar cap shown st content
+  local todos="$1" counts dn prog pend total pct AC bar cap shown st content m mc
   counts=$(printf '%s' "$todos" | jq -r '[([.[]|select(.status=="completed")]|length),([.[]|select(.status=="in_progress")]|length),([.[]|select(.status=="pending")]|length),length]|@tsv' 2>/dev/null)
   [ -z "$counts" ] && return 1
   IFS=$'\t' read -r dn prog pend total <<< "$counts"
@@ -106,11 +120,12 @@ render_todos() {  # cool ASCII panel from this window's LIVE session todos (real
   cap=6; shown=0
   while IFS=$'\t' read -r st content; do
     [ "$shown" -ge "$cap" ] && break
-    content="${content:0:54}"
+    content="${content:0:48}"
+    m=$(_model_for "$content"); mc=$(_model_color "$m")
     if [ "$st" = "in_progress" ]; then
-      printf '%s▌%s %s▸ %s%s%s\n' "$AC" "$X" "$AC" "$B" "$content" "$X"
+      printf '%s▌%s %s▸ %s%s%s %s·%s%s%s\n' "$AC" "$X" "$AC" "$B" "$content" "$X" "$DIM" "$mc" "$m" "$X"
     else
-      printf '%s▌%s %s○ %s%s\n' "$AC" "$X" "$DIM" "$content" "$X"
+      printf '%s▌%s %s○ %s%s %s·%s%s%s\n' "$AC" "$X" "$DIM" "$content" "$X" "$DIM" "$mc" "$m" "$X"
     fi
     shown=$((shown+1))
   done < <(printf '%s' "$todos" | jq -r '(.[]|select(.status=="in_progress")|"in_progress\t"+.content),(.[]|select(.status=="pending")|"pending\t"+.content)' 2>/dev/null)
