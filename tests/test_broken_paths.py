@@ -32,3 +32,29 @@ def test_existing_path_not_flagged(tmp_path, fake_home):
 def test_detector_registered():
     from dream_machine.detectors import DETECTORS
     assert any(isinstance(d, BrokenPathsDetector) for d in DETECTORS)
+
+
+def test_home_path_not_double_flagged(tmp_path, fake_home):
+    doc = tmp_path / "CLAUDE.md"
+    doc.write_text("use ~/definitely/missing/file.py for X")
+    cfg = {"claude_md_paths": [str(doc)], "memory_dirs": []}
+    findings = BrokenPathsDetector().scan(cfg)
+    # exactly one finding for the single ~/ reference (no spurious /definitely/... twin)
+    assert len(findings) == 1
+    assert findings[0].target.startswith(str(fake_home))
+
+
+def test_https_url_not_flagged(tmp_path, fake_home):
+    doc = tmp_path / "CLAUDE.md"
+    doc.write_text("see https://example.com/path/thing.json for details")
+    cfg = {"claude_md_paths": [str(doc)], "memory_dirs": []}
+    findings = BrokenPathsDetector().scan(cfg)
+    assert findings == []
+
+
+def test_flags_broken_relative_md_link(tmp_path, fake_home):
+    doc = tmp_path / "NOTES.md"
+    doc.write_text("[see](missing_ref.md)")
+    cfg = {"claude_md_paths": [str(doc)], "memory_dirs": []}
+    findings = BrokenPathsDetector().scan(cfg)
+    assert any("missing_ref.md" in f.target for f in findings)

@@ -5,7 +5,7 @@ from .base import Finding
 
 # Home paths (~/...), absolute paths (/...), and markdown links to .md files.
 _HOME = re.compile(r"~\/[\w.\-\/]+")
-_ABS = re.compile(r"(?<!\w)\/[\w.\-\/]+\.[\w]+")
+_ABS = re.compile(r"(?<![\w~/:])\/[\w.\-\/]+\.[\w]+")
 _MD_LINK = re.compile(r"\]\(([\w.\-\/]+\.md)\)")
 
 
