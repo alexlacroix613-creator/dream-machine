@@ -35,7 +35,7 @@ def main(argv: list[str] | None = None) -> int:
         apply = "--apply" in argv
         from .config import load_config, DEFAULTS
         from .detectors import DETECTORS
-        from .safety import AuditLog, AllowList, ChangeCap
+        from .safety import AuditLog, AllowList, ChangeCap, ChangeCapExceeded
         from .fixers import run_fixes
         cfg = load_config()
         findings = []
@@ -44,10 +44,19 @@ def main(argv: list[str] | None = None) -> int:
         audit = AuditLog(Path(cfg.get("audit_log", DEFAULTS["audit_log"])).expanduser())
         allow = AllowList(cfg.get("allowed_fixes", []))
         cap = ChangeCap(int(cfg.get("change_cap", DEFAULTS["change_cap"])))
-        results = run_fixes(findings, cfg, allow, audit, cap, dry_run=not apply)
+        try:
+            results = run_fixes(findings, cfg, allow, audit, cap, dry_run=not apply)
+        except ChangeCapExceeded as e:
+            print(f"change cap reached, stopped before finishing: {e}", file=sys.stderr)
+            return 1
         for r in results:
             tag = "APPLIED" if r["applied"] else "proposed"
-            print(f"  [{tag}] {r['fixer']} -> {r['target']}: {r.get('proposal') or r.get('detail')}")
+            if r["applied"]:
+                d = r["detail"]
+                info = f"archived {d['archived_lines']} line(s) -> {d['archive']} (backup: {d['backup']})"
+            else:
+                info = r["proposal"]
+            print(f"  [{tag}] {r['fixer']} -> {r['target']}: {info}")
         changed = sum(1 for r in results if r["applied"])
         mode = "applied" if apply else "dry-run (add the fix to allowed_fixes and pass --apply to act)"
         print(f"{len(results)} fix(es) proposed; {changed} applied [{mode}]")

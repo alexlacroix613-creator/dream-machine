@@ -1,6 +1,7 @@
+import pytest
 from pathlib import Path
 from dream_machine.detectors.base import Finding
-from dream_machine.safety import AllowList, AuditLog, ChangeCap
+from dream_machine.safety import AllowList, AuditLog, ChangeCap, ChangeCapExceeded
 from dream_machine.fixers import run_fixes
 
 
@@ -61,3 +62,14 @@ def test_fixer_skips_unrelated_detector(tmp_path):
     cfg = _cfg(tmp_path); audit = AuditLog(Path(cfg["audit_log"]))
     results = run_fixes([other], cfg, AllowList(["memory_compact"]), audit, ChangeCap(25), dry_run=False)
     assert results == []
+
+
+def test_change_cap_exceeded_propagates(tmp_path):
+    p1 = _mem(tmp_path)
+    d2 = tmp_path / "d2"; d2.mkdir()
+    p2 = d2 / "MEMORY.md"; p2.write_text("".join(f"line {i}\n" for i in range(2000)))
+    cfg = _cfg(tmp_path)
+    audit = AuditLog(Path(cfg["audit_log"]))
+    with pytest.raises(ChangeCapExceeded):
+        run_fixes([_finding(p1), _finding(p2)], cfg, AllowList(["memory_compact"]),
+                  audit, ChangeCap(1), dry_run=False)

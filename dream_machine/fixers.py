@@ -35,8 +35,8 @@ class MemoryCompactFixer:
         except OSError:
             return f"would compact {path} (currently unreadable)"
         over_bytes = sum(len(l.encode("utf-8")) for l in overflow)
-        return (f"move the last {len(overflow)} line(s) ({over_bytes} bytes past the "
-                f"{max_bytes}-byte cap) of {path.name} into {path.stem}.archive.md (backup first)")
+        return (f"move the last {len(overflow)} line(s) ({over_bytes} bytes) of {path.name} "
+                f"into {path.stem}.archive.md to get under the {max_bytes}-byte cap (backup first)")
 
     def apply(self, finding, config, backup_dir) -> dict:
         path = Path(finding.target)
