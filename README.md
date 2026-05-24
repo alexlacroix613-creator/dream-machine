@@ -1,0 +1,52 @@
+# dream-machine
+
+A deterministic-first "system doctor" for [Claude Code](https://claude.com/claude-code) setups.
+It runs cheaply in the background and keeps your agent **smart, not dumb** — by catching the
+ways a long-lived Claude Code setup quietly decoheres:
+
+- **memory-health** — your auto-memory `MEMORY.md` grew past the byte cap and its tail
+  stopped loading.
+- **broken-paths** — your `CLAUDE.md` / memory files reference files that no longer exist
+  and steer the agent wrong.
+- **dead-crons** — a scheduled job points at a script that was moved or deleted.
+
+Phase 1 **detects and reports** (it never modifies your files). Auto-fix, a context-window
+status-line gauge, and a `/handoff` helper ship in Phase 2.
+
+## Requirements
+
+Python 3.11 or newer.
+
+## Install
+
+```bash
+git clone <your-fork-url> dream-machine
+cd dream-machine
+pip install -e .                                               # gives you the `dream` command
+cp examples/dream-machine.example.json ~/.dream-machine.json   # then edit paths/tokens
+dream run
+```
+
+No pip? You can run it straight from the clone with `./bin/dream run` (it auto-selects a
+Python >= 3.11 on your PATH).
+
+## Configuration
+
+All machine-specific paths live in `~/.dream-machine.json` (never committed). See
+`examples/dream-machine.example.json`.
+
+## Privacy / publishing
+
+`dream-machine` ships a leak firewall. Before pushing a fork, run:
+
+```bash
+dream scrub .
+```
+
+It fails (exit 1) if it finds emails, `/Users/<name>` paths, secret-like strings, or any
+token you listed in `scrub_banned_tokens`. It scans only git-tracked files (your publish
+surface). No personal or business data should ever reach the repo.
+
+## License
+
+MIT.
