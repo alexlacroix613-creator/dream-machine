@@ -57,7 +57,7 @@ render_all() {
 
 case "$MODE" in
   open)
-    SELF="$HOME/dream-machine/board.sh"
+    SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/board.sh"
     # New Terminal window (natively scrollable, --watch keeps it live),
     # docked to the right ~third of the screen as a side panel.
     osascript >/dev/null 2>&1 <<OSA

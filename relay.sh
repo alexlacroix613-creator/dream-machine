@@ -17,7 +17,7 @@ set -euo pipefail
 DRY=0
 [ "${1:-}" = "--dry-run" ] && { DRY=1; shift; }
 
-PROJECT_DIR="${1:-$HOME/dream-machine}"
+PROJECT_DIR="${1:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)}"
 PROJECT_DIR="${PROJECT_DIR/#\~/$HOME}"
 BRIEFING="${2:-}"
 
