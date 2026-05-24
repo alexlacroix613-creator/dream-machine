@@ -2,10 +2,10 @@
 # Claude Code status line: context gauge (line 1) + project tracker (lines 2+).
 #
 # Line 1 : [model] dir · 🧠 NN% full (used/max)   [+ ⚠ relay hint when >=70% full]
-# Lines 2+:
-#   - if a project-local STATUS.md is found (searching cwd up to $HOME): FOCUSED view
-#   - else: a compact MULTI-project mini-kanban from ~/.dream-machine/projects.txt
-#   - else: ~/.dream-machine/active-status.md fallback (focused)
+# Lines 2+: THIS window's project board — only if cwd is inside a tracked project
+#   (a STATUS.md found searching cwd up to $HOME). Windows that aren't in a project
+#   show just the gauge above; the multi-project kanban lives in the side panel
+#   (board.sh --open), not jammed into every window's status line.
 #
 # Source of truth = STATUS.md files. Full kanban: ~/dream-machine/board.sh
 # Reads session JSON from stdin. Never crashes; never prints a fake number.
@@ -63,18 +63,6 @@ render_focused() {
   local rem=$(( OPEN + PROG - shown )); [ "$rem" -gt 0 ] && printf '  %s…+%s more open%s\n' "$DIM" "$rem" "$X"
 }
 
-render_multi() {  # clean per-project kanban glance: ✓done ▸doing ▢todo → current
-  local reg="$1" any=0 p cur t
-  while IFS= read -r p; do
-    [ -z "$p" ] && continue; case "$p" in \#*) continue ;; esac
-    p="${p/#\~/$HOME}"; [ -f "$p" ] || continue
-    parse_status "$p"; any=1; cur="${CURRENT:0:36}"; t="${TITLE:0:20}"
-    printf '%s📋 %-20s%s %s✓%s%s %s▸%s%s %s▢%s%s  %s→ %s%s\n' \
-      "$B" "$t" "$X" "$G" "$DONE" "$X" "$Y" "$PROG" "$X" "$DIM" "$OPEN" "$X" "$DIM" "$cur" "$X"
-  done < "$reg"
-  [ "$any" = 0 ] && printf '  %s(no projects yet — add a STATUS.md)%s\n' "$DIM" "$X"
-}
-
 # ---------- locate + render ----------
 proj_status=""
 if [ -n "${DREAM_STATUS:-}" ] && [ -f "$DREAM_STATUS" ]; then proj_status="$DREAM_STATUS"; fi
@@ -87,9 +75,8 @@ if [ -z "$proj_status" ]; then
 fi
 if [ -n "$proj_status" ]; then
   render_focused "$proj_status"
-elif [ -f "$HOME/.dream-machine/projects.txt" ]; then
-  render_multi "$HOME/.dream-machine/projects.txt"
-elif [ -f "$HOME/.dream-machine/active-status.md" ]; then
-  render_focused "$HOME/.dream-machine/active-status.md"
 fi
+# No project in this window's tree → just the gauge above. The full multi-project
+# kanban is the side panel (board.sh --open), so unrelated windows stay clean instead
+# of all showing the same global board.
 exit 0
