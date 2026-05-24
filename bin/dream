@@ -1,17 +1,22 @@
 #!/usr/bin/env bash
-# dream-machine CLI. Usage:
+# dream-machine CLI wrapper (for running from a git clone without pip-install).
+# Prefer `pip install -e .` which gives you a `dream` command directly.
+# Usage:
 #   dream run     -> run detectors, write report, print summary
 #   dream scrub   -> leak-check the repo (exit 1 on any hit)
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$HERE"
-case "${1:-run}" in
-  run)
-    python3 -c "from dream_machine.runner import run; r=run(); print(f\"{len(r['findings'])} finding(s) -> {r['report_path']}\")"
-    ;;
-  scrub)
-    python3 -m dream_machine.scrub "${2:-$HERE}"
-    ;;
-  *)
-    echo "usage: dream [run|scrub]" >&2; exit 2 ;;
-esac
+# This project needs Python >= 3.11. Find a suitable interpreter.
+PY=""
+for c in python3.14 python3.13 python3.12 python3.11 python3; do
+  if command -v "$c" >/dev/null 2>&1 \
+     && "$c" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 11) else 1)' 2>/dev/null; then
+    PY="$c"; break
+  fi
+done
+if [ -z "$PY" ]; then
+  echo "dream: requires Python >= 3.11 (none found on PATH). Try: pip install -e ." >&2
+  exit 3
+fi
+exec "$PY" -m dream_machine.cli "$@"
