@@ -3,7 +3,7 @@ import subprocess
 from pathlib import Path
 from .base import Finding
 
-_SCRIPT_REF = re.compile(r"(\/[\w.\-\/ ]+\.(?:sh|py|js|rb))")
+_SCRIPT_REF = re.compile(r"(?<![\w.~/:])(\/[\w.\-\/ ]+\.(?:sh|py|js|rb))")
 
 
 def _default_sources(config: dict) -> list[tuple[str, str]]:
