@@ -133,13 +133,23 @@ render_todos() {  # cool ASCII panel from this window's LIVE session todos (real
 }
 
 # ---------- locate + render ----------
-# 1) LIVE checklist — this window's own session tasks (TaskCreate/TaskUpdate state), real-time.
-#    Source: ~/.claude/tasks/<session_id>/<n>.json — one {subject,status,...} per task.
-sid=$(printf '%s' "$input" | jq -r '.session_id // empty' 2>/dev/null)
-taskdir="$HOME/.claude/tasks/$sid"
+# 1) LIVE checklist — reconstructed in real time from THIS window's transcript.
+#    Active sessions keep tasks in the transcript (TaskCreate/TaskUpdate events), not in
+#    ~/.claude/tasks/<id>/*.json (those are only flushed when a session ends). So replay the
+#    events: each TaskCreate is task N (creation order); TaskUpdate sets the latest status.
+tx=$(printf '%s' "$input" | jq -r '.transcript_path // empty' 2>/dev/null)
+if [ -z "$tx" ] || [ ! -f "$tx" ]; then
+  sid=$(printf '%s' "$input" | jq -r '.session_id // empty' 2>/dev/null)
+  [ -n "$sid" ] && tx=$(ls -t "$HOME"/.claude/projects/*/"$sid".jsonl 2>/dev/null | head -1)
+fi
 live_todos=""
-if [ -n "$sid" ] && ls "$taskdir"/[0-9]*.json >/dev/null 2>&1; then
-  live_todos=$(jq -s -c 'sort_by(.id|tonumber) | map({content:.subject, status:.status})' "$taskdir"/[0-9]*.json 2>/dev/null)
+if [ -n "$tx" ] && [ -f "$tx" ]; then
+  live_todos=$(grep -hE '"name":"(TaskCreate|TaskUpdate)"' "$tx" 2>/dev/null | jq -s -c '
+      [ .[] | .message.content[]? | select(.name?=="TaskCreate" or .name?=="TaskUpdate") | {name, input} ] as $ev
+      | ([ $ev[] | select(.name=="TaskCreate") ] | to_entries | map({id:(.key+1|tostring), content:.value.input.subject, status:"pending"})) as $c
+      | reduce ($ev[] | select(.name=="TaskUpdate")) as $x ($c; map(if .id==($x.input.taskId|tostring) then (.status=($x.input.status // .status)) else . end))
+      | map(select(.status!="deleted")) | map({content,status})
+    ' 2>/dev/null)
 fi
 if [ -n "$live_todos" ] && [ "$live_todos" != "null" ] && [ "$live_todos" != "[]" ]; then
   render_todos "$live_todos"
