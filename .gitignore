@@ -1,6 +1,8 @@
 __pycache__/
 *.pyc
 .pytest_cache/
+.venv/
+.graphify/
 # user-local runtime artifacts — never committed
 /local/
 *.dream-report.md
