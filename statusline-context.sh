@@ -118,16 +118,13 @@ render_todos() {  # cool ASCII panel from this window's LIVE session todos (real
 }
 
 # ---------- locate + render ----------
-# 1) LIVE checklist — this window's own session todos, straight from its transcript (real-time)
-tx=$(printf '%s' "$input" | jq -r '.transcript_path // empty' 2>/dev/null)
-if [ -z "$tx" ] || [ ! -f "$tx" ]; then
-  sid=$(printf '%s' "$input" | jq -r '.session_id // empty' 2>/dev/null)
-  [ -n "$sid" ] && tx=$(ls -t "$HOME"/.claude/projects/*/"$sid".jsonl 2>/dev/null | head -1)
-fi
+# 1) LIVE checklist — this window's own session tasks (TaskCreate/TaskUpdate state), real-time.
+#    Source: ~/.claude/tasks/<session_id>/<n>.json — one {subject,status,...} per task.
+sid=$(printf '%s' "$input" | jq -r '.session_id // empty' 2>/dev/null)
+taskdir="$HOME/.claude/tasks/$sid"
 live_todos=""
-if [ -n "$tx" ] && [ -f "$tx" ]; then
-  live_todos=$(grep '"name":"TodoWrite"' "$tx" 2>/dev/null | tail -1 \
-    | jq -c 'first(.. | objects | select(.name?=="TodoWrite") | .input.todos) // empty' 2>/dev/null)
+if [ -n "$sid" ] && ls "$taskdir"/[0-9]*.json >/dev/null 2>&1; then
+  live_todos=$(jq -s -c 'sort_by(.id|tonumber) | map({content:.subject, status:.status})' "$taskdir"/[0-9]*.json 2>/dev/null)
 fi
 if [ -n "$live_todos" ] && [ "$live_todos" != "null" ] && [ "$live_todos" != "[]" ]; then
   render_todos "$live_todos"
