@@ -16,7 +16,7 @@ def test_build_report_groups_and_counts():
     assert "critical" in text
     assert "warn" in text
     assert "MEMORY.md" in text
-    assert "2" in text  # total count appears
+    assert "**2** finding(s)." in text  # total count appears (not just any "2")
 
 
 def test_build_report_handles_empty():
