@@ -29,6 +29,7 @@ def test_init_writes_config_when_absent(tmp_path, fake_home):
     cfg_file = tmp_path / CONFIG_FILENAME  # fake_home sets HOME=tmp_path
     assert cfg_file.exists()
     assert "memory_dirs" in json.loads(cfg_file.read_text())
+    assert "REPLACE_WITH_YOUR_USERNAME" in cfg_file.read_text()
 
 
 def test_init_does_not_overwrite_existing(tmp_path, fake_home):

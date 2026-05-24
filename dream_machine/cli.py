@@ -18,12 +18,17 @@ def main(argv: list[str] | None = None) -> int:
         return scrub_main(["scrub", path])
     if cmd == "init":
         import json
+        import shutil
         from .config import CONFIG_FILENAME, DEFAULTS
         dest = Path.home() / CONFIG_FILENAME
         if dest.exists():
             print(f"config already exists: {dest} (left untouched)")
             return 0
-        dest.write_text(json.dumps(DEFAULTS, indent=2) + "\n")
+        example = Path(__file__).resolve().parent.parent / "examples" / "dream-machine.example.json"
+        if example.exists():
+            shutil.copy(example, dest)
+        else:
+            dest.write_text(json.dumps(DEFAULTS, indent=2) + "\n")
         print(f"wrote default config: {dest}")
         return 0
     print("usage: dream [run|scrub|init]", file=sys.stderr)
