@@ -89,20 +89,59 @@ render_focused() {  # cool ASCII project panel: gutter + progress bar + the actu
   local rem=$(( PROG + OPEN - shown )); [ "$rem" -gt 0 ] && printf '%s▌%s %s…+%d more%s\n' "$AC" "$X" "$DIM" "$rem" "$X"
 }
 
+render_todos() {  # cool ASCII panel from this window's LIVE session todos (real-time, like the gauge)
+  local todos="$1" counts dn prog pend total pct AC bar cap shown st content
+  counts=$(printf '%s' "$todos" | jq -r '[([.[]|select(.status=="completed")]|length),([.[]|select(.status=="in_progress")]|length),([.[]|select(.status=="pending")]|length),length]|@tsv' 2>/dev/null)
+  [ -z "$counts" ] && return 1
+  IFS=$'\t' read -r dn prog pend total <<< "$counts"
+  [ "${total:-0}" -eq 0 ] && return 1
+  pct=0; [ "$total" -gt 0 ] && pct=$(( dn * 100 / total ))
+  AC="$G"; bar=$(_bar "$pct" 18)
+  printf '%s▌%s %s%s%s %s· live%s\n' "$AC" "$X" "$B" "$DIR_NAME" "$X" "$DIM" "$X"
+  printf '%s▌%s %s%s%s %s%d%%%s   %s✓%d%s %s▸%d%s %s○%d%s\n' \
+    "$AC" "$X" "$AC" "$bar" "$X" "$B" "$pct" "$X" "$G" "$dn" "$X" "$B" "$prog" "$X" "$DIM" "$pend" "$X"
+  if [ "$(( prog + pend ))" -eq 0 ]; then
+    printf '%s▌%s %s✓ all done%s\n' "$AC" "$X" "$G" "$X"; return 0
+  fi
+  cap=6; shown=0
+  while IFS=$'\t' read -r st content; do
+    [ "$shown" -ge "$cap" ] && break
+    content="${content:0:54}"
+    if [ "$st" = "in_progress" ]; then
+      printf '%s▌%s %s▸ %s%s%s\n' "$AC" "$X" "$AC" "$B" "$content" "$X"
+    else
+      printf '%s▌%s %s○ %s%s\n' "$AC" "$X" "$DIM" "$content" "$X"
+    fi
+    shown=$((shown+1))
+  done < <(printf '%s' "$todos" | jq -r '(.[]|select(.status=="in_progress")|"in_progress\t"+.content),(.[]|select(.status=="pending")|"pending\t"+.content)' 2>/dev/null)
+  local rem=$(( prog + pend - shown )); [ "$rem" -gt 0 ] && printf '%s▌%s %s…+%d more%s\n' "$AC" "$X" "$DIM" "$rem" "$X"
+}
+
 # ---------- locate + render ----------
-proj_status=""
-if [ -n "${DREAM_STATUS:-}" ] && [ -f "$DREAM_STATUS" ]; then proj_status="$DREAM_STATUS"; fi
-if [ -z "$proj_status" ]; then
-  d="$DIR"
-  while [ -n "$d" ] && [ "$d" != "/" ]; do
-    [ -f "$d/STATUS.md" ] && { proj_status="$d/STATUS.md"; break; }
-    [ "$d" = "$HOME" ] && break; d="${d%/*}"
-  done
+# 1) LIVE checklist — this window's own session todos, straight from its transcript (real-time)
+tx=$(printf '%s' "$input" | jq -r '.transcript_path // empty' 2>/dev/null)
+if [ -z "$tx" ] || [ ! -f "$tx" ]; then
+  sid=$(printf '%s' "$input" | jq -r '.session_id // empty' 2>/dev/null)
+  [ -n "$sid" ] && tx=$(ls -t "$HOME"/.claude/projects/*/"$sid".jsonl 2>/dev/null | head -1)
 fi
-if [ -n "$proj_status" ]; then
-  render_focused "$proj_status"
+live_todos=""
+if [ -n "$tx" ] && [ -f "$tx" ]; then
+  live_todos=$(grep '"name":"TodoWrite"' "$tx" 2>/dev/null | tail -1 \
+    | jq -c 'first(.. | objects | select(.name?=="TodoWrite") | .input.todos) // empty' 2>/dev/null)
 fi
-# No project in this window's tree → just the gauge above. The full multi-project
-# kanban is the side panel (board.sh --open), so unrelated windows stay clean instead
-# of all showing the same global board.
+if [ -n "$live_todos" ] && [ "$live_todos" != "null" ] && [ "$live_todos" != "[]" ]; then
+  render_todos "$live_todos"
+else
+  # 2) fallback — a curated STATUS.md in this window's tree (else just the gauge above)
+  proj_status=""
+  if [ -n "${DREAM_STATUS:-}" ] && [ -f "$DREAM_STATUS" ]; then proj_status="$DREAM_STATUS"; fi
+  if [ -z "$proj_status" ]; then
+    d="$DIR"
+    while [ -n "$d" ] && [ "$d" != "/" ]; do
+      [ -f "$d/STATUS.md" ] && { proj_status="$d/STATUS.md"; break; }
+      [ "$d" = "$HOME" ] && break; d="${d%/*}"
+    done
+  fi
+  [ -n "$proj_status" ] && render_focused "$proj_status"
+fi
 exit 0
