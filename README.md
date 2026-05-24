@@ -37,6 +37,26 @@ Python >= 3.11 on your PATH).
 All machine-specific paths live in `~/.dream-machine.json` (never committed). Run `dream init`
 to create it from defaults, or copy `examples/dream-machine.example.json`.
 
+## Fixing (opt-in, off by default)
+
+Phase 1 is detect-only. The auto-fixer is opt-in and **dry-run by default** — it proposes,
+it does not touch your files:
+
+```bash
+dream fix          # show what it *would* change (dry-run)
+```
+
+To let a specific fix actually run, add its name to `allowed_fixes` in `~/.dream-machine.json`
+(e.g. `"allowed_fixes": ["memory_compact"]`) and then:
+
+```bash
+dream fix --apply  # applies only allow-listed fixes; backs up every file first, and audits each change
+```
+
+`memory_compact` brings an over-cap `MEMORY.md` back under its byte limit by moving the
+overflow lines into a sibling `MEMORY.archive.md` (originals are backed up first). Richer,
+entry-aware compression is planned for Phase 2.
+
 ## Privacy / publishing
 
 `dream-machine` ships a leak firewall. Before pushing a fork, run:

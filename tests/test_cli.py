@@ -38,3 +38,13 @@ def test_init_does_not_overwrite_existing(tmp_path, fake_home):
     cfg_file.write_text('{"custom": true}')
     assert cli.main(["dream", "init"]) == 0
     assert "custom" in cfg_file.read_text()  # left untouched
+
+
+def test_fix_dry_run_returns_zero_on_empty_home(fake_home, capsys):
+    # fake_home has no memory files, so no findings -> nothing to do, dry-run by default.
+    assert cli.main(["dream", "fix"]) == 0
+    assert "dry-run" in capsys.readouterr().out
+
+
+def test_fix_apply_on_empty_home_returns_zero(fake_home):
+    assert cli.main(["dream", "fix", "--apply"]) == 0

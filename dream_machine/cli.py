@@ -31,7 +31,28 @@ def main(argv: list[str] | None = None) -> int:
             dest.write_text(json.dumps(DEFAULTS, indent=2) + "\n")
         print(f"wrote default config: {dest}")
         return 0
-    print("usage: dream [run|scrub|init]", file=sys.stderr)
+    if cmd == "fix":
+        apply = "--apply" in argv
+        from .config import load_config, DEFAULTS
+        from .detectors import DETECTORS
+        from .safety import AuditLog, AllowList, ChangeCap
+        from .fixers import run_fixes
+        cfg = load_config()
+        findings = []
+        for det in DETECTORS:
+            findings.extend(det.scan(cfg))
+        audit = AuditLog(Path(cfg.get("audit_log", DEFAULTS["audit_log"])).expanduser())
+        allow = AllowList(cfg.get("allowed_fixes", []))
+        cap = ChangeCap(int(cfg.get("change_cap", DEFAULTS["change_cap"])))
+        results = run_fixes(findings, cfg, allow, audit, cap, dry_run=not apply)
+        for r in results:
+            tag = "APPLIED" if r["applied"] else "proposed"
+            print(f"  [{tag}] {r['fixer']} -> {r['target']}: {r.get('proposal') or r.get('detail')}")
+        changed = sum(1 for r in results if r["applied"])
+        mode = "applied" if apply else "dry-run (add the fix to allowed_fixes and pass --apply to act)"
+        print(f"{len(results)} fix(es) proposed; {changed} applied [{mode}]")
+        return 0
+    print("usage: dream [run|scrub|init|fix]", file=sys.stderr)
     return 2
 
 
