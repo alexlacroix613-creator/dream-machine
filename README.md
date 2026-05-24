@@ -20,7 +20,7 @@ Python 3.11 or newer.
 ## Install
 
 ```bash
-git clone <your-fork-url> dream-machine
+git clone https://github.com/alexlacroix613-creator/dream-machine.git
 cd dream-machine
 ./install.sh            # pip-installs `dream`, writes a default config, copies the cockpit
 dream run
