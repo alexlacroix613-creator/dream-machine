@@ -10,8 +10,10 @@ ways a long-lived Claude Code setup quietly decoheres:
   and steer the agent wrong.
 - **dead-crons** — a scheduled job points at a script that was moved or deleted.
 
-Phase 1 **detects and reports** (it never modifies your files). Auto-fix, a context-window
-status-line gauge, and a `/handoff` helper ship in Phase 2.
+The **doctor** (above) detects and reports — it never modifies your files. The **cockpit**
+(a context-window gauge + live to-do list in Claude Code's bottom status line) ships now too;
+turn it on with [`./wire-cockpit.sh`](#turn-on-the-cockpit). Auto-fix and a `/handoff` helper
+are Phase 2.
 
 ## Requirements
 
@@ -31,6 +33,21 @@ from defaults), edit the paths/tokens, and `dream run`. Remove everything with `
 
 No pip? You can run it straight from the clone with `./bin/dream run` (it auto-selects a
 Python >= 3.11 on your PATH).
+
+## Turn on the cockpit
+
+The cockpit is the live bar at the **bottom of Claude Code**: `[model] dir · 🧠 NN% full`
+plus your running to-do list. It's standalone bash + `jq` (no Python needed). Turning it on
+edits `settings.json`, so it's a separate, opt-in step — it backs up every file first and is
+undoable:
+
+```bash
+./wire-cockpit.sh                # gauge + to-do list in the status line
+./wire-cockpit.sh --with-kanban  # also auto-open the pop-out kanban side panel (macOS)
+./wire-cockpit.sh --unwire       # restore settings.json from the newest backup
+```
+
+Then start a **new** Claude Code session. Requires `jq` (`brew install jq` on macOS).
 
 ## Configuration
 
